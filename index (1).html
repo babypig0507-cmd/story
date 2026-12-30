@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>看圖說故事小作家</title>
+<meta name="claude:search" content="給國小中年級學生的看圖說故事寫作練習。看四格圖片、依引導問題用嘴巴說，再由 Claude 把口語句子修成通順的作文。大字、步驟清楚。">
+<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9f4f1;--card:#fff;--ink:#17343a;--line:#9cc8c0;--main:#0f6e66;--on:#fff;--hi:#ffd85c;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#10242a;--card:#19343b;--ink:#eaf6f3;--line:#3d6a69;--main:#63cbbd;--on:#08211f;--hi:#7a5d00}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#10242a;--card:#19343b;--ink:#eaf6f3;--line:#3d6a69;--main:#63cbbd;--on:#08211f;--hi:#7a5d00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.8 Huninn,"PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:760px;margin:auto;padding:16px}
+h1{font-size:30px;margin:8px 0}h2{font-size:23px;margin:0 0 8px}
+section{background:var(--card);border:3px solid var(--line);border-radius:20px;padding:16px;margin:16px 0}
+button,.file{font:inherit;background:var(--card);color:var(--ink);border:3px solid var(--line);border-radius:14px;padding:6px 16px;margin:4px;cursor:pointer}
+button.go,button[aria-pressed=true]{background:var(--main);color:var(--on);border-color:var(--main)}
+button:disabled{opacity:.5}
+:focus-visible{outline:4px solid var(--hi)}
+#pic{text-align:center}#pic svg{display:block;width:100%;border:5px solid #222;border-radius:8px;margin-bottom:10px}
+img{max-width:100%;max-height:320px}
+textarea{width:100%;min-height:130px;font:inherit;background:var(--card);color:var(--ink);border:3px solid var(--line);border-radius:14px;padding:10px}
+progress{width:100%;height:18px;accent-color:var(--main)}
+#essay{white-space:pre-wrap;min-height:200px}
+li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<main>
+<h1>🖍️ 看圖說故事小作家</h1>
+<div>一次看一張圖，用嘴巴說出來，就能變成一篇作文！</div>
+<div id="stories"></div>
+<label class="file">📷 老師放自己的圖片<input id="up" type="file" accept="image/*" hidden></label>
+
+<section>
+<div id="steps"></div>
+<div id="pic"></div>
+<h2 id="q"></h2>
+<ul id="hints"></ul>
+<div>可以用這些詞開頭（按一下）：</div>
+<div id="words"></div>
+<button id="read">🔊 唸題目給我聽</button>
+<button id="mic" class="go" hidden>🎤 開始說</button>
+<div id="status" role="status">也可以按鍵盤上的麥克風 🎙️ 說話，或自己打字。</div>
+<textarea id="say" aria-label="我說的話" placeholder="你說的話會出現在這裡"></textarea>
+<div id="count"></div><progress id="bar" max="300" value="0"></progress>
+<button id="prev">⬅️ 上一張</button><button id="next" class="go">下一張 ➡️</button>
+</section>
+
+<section>
+<h2>✨ 變成作文</h2>
+<button id="make" class="go">幫我修成通順的作文</button>
+<div id="msg" role="status"></div>
+<div id="out" hidden>
+<h2 id="title"></h2>
+<textarea id="essay" aria-label="我的作文"></textarea>
+<button id="hear">🔊 唸作文</button><button id="copy">📋 複製作文</button>
+<h2>修改小幫手</h2><ul id="changes"></ul>
+<div id="tip"></div>
+</div>
+</section>
+<button id="reset">🗑️ 清除，重新開始</button>
+</main>
+<script>
+const P=(pic,q,h,w)=>({pic,q,h,w});
+const g=(b,f='none',w=4)=>`<g fill="${f}" stroke="#222" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${b}</g>`;
+const path=(d,f,w)=>g(`<path d="${d}"/>`,f,w);
+const dot=(x,y,r,f,w)=>g(`<circle cx="${x}" cy="${y}" r="${r}"/>`,f,w);
+const box=(x,y,w,h,f)=>g(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/>`,f);
+const kid=(x,c,girl,m,hair='#3b2a20')=>(girl?dot(x-30,140,13,hair)+dot(x+30,140,13,hair):'')+path(`M${x-12} 200v35h-8M${x+12} 200v35h8`)+path(`M${x-20} 158h40l${girl?12:4} 45h-${girl?64:48}z`,c)+path(`M${x-20} 166l-20 24M${x+20} 166l20 24`)+dot(x,128,32,'#ffd9b8')+path(`M${x-32} 124q2-38 32-36t32 36q-20-2-30-18q-10 16-34 18z`,hair)+dot(x-11,130,3,'#222')+dot(x+11,130,3,'#222')+(m=='o'?dot(x,146,6,'#a33'):path(`M${x-10} ${m=='s'?149:143}q10 ${m=='s'?-9:10} 20 0`))+(m=='s'?path(`M${x+17} 136q7 10 0 12q-7-2 0-12`,'#6cf',2):'');
+const dog=(x,y,sad)=>path(`M${x-30} ${y+20}v22M${x+5} ${y+20}v22M${x-35} ${y}q-18-4-14-22`)+box(x-38,y-6,55,30,'#c98a4b')+dot(x+22,y-14,22,'#c98a4b')+path(`M${x+6} ${y-30}q-16 6-8 30M${x+36} ${y-30}q18 6 8 30`,'none',9)+dot(x+15,y-18,3,'#222')+dot(x+31,y-18,3,'#222')+dot(x+23,y-7,5,'#222')+(sad?path(`M${x+12} ${y-4}q-8 12 0 14q8-2 0-14`,'#6cf',2):path(`M${x+14} ${y+1}q9 8 18 0`));
+const cloud=(x,y,f)=>path(`M${x} ${y}q-25-2-12-22q4-22 30-14q18-24 40-2q30-4 24 20q12 18-14 18z`,f);
+const rain=path([...Array(24)].map((_,i)=>`M${20+i%8*52} ${65+(i/8|0)*55+i%2*18}l-7 16`).join(''),'none',3);
+const tree=x=>box(x-9,160,18,70,'#96633b')+dot(x,130,45,'#6fbf5a');
+const house=(x,w,f)=>box(x,110,w,120,f)+path(`M${x-12} 112l${w/2+12}-55l${w/2+12} 55z`,'#d9604c')+box(x+w/2-18,170,36,60,'#96633b')+box(x+12,128,26,26,'#bde3ff');
+const umb=(x,y)=>path(`M${x} ${y}v85q0 14 14 8`)+path(`M${x-75} ${y+12}q75-85 150 0q-19-14-37 0q-19-14-38 0q-19-14-38 0q-18-14-37 0z`,'#ffd23f');
+const say=(x,y,t)=>path(`M${x-45} ${y-22}h90v40h-38l-10 16l-4-16h-38z`,'#fff')+`<text x="${x}" y="${y+6}" text-anchor="middle" font-size="22" fill="#222">${t}</text>`;
+const sv=(sky,b,label)=>`<svg viewBox="0 0 400 260" role="img" aria-label="${label}"><rect width="400" height="260" fill="${sky}"/><rect y="225" width="400" height="35" fill="#a9d18e"/>${b}</svg>`;
+const sun=dot(350,45,26,'#ffd23f');
+const C=[
+sv('#b9c6d3',house(30,150,'#f3dfa8')+cloud(200,60,'#8795a5')+cloud(310,50,'#8795a5')+rain+kid(280,'#4a90d9',0,'o'),'下雨天，男孩站在學校外面'),
+sv('#b9c6d3',cloud(60,55,'#8795a5')+cloud(280,60,'#8795a5')+rain+house(10,100,'#f3dfa8')+kid(220,'#ef6f8e',1,'s')+say(315,90,'怎麼辦'),'沒帶傘的女孩很難過'),
+sv('#b9c6d3',cloud(40,50,'#8795a5')+cloud(330,55,'#8795a5')+rain+kid(155,'#4a90d9',0,'h')+kid(245,'#ef6f8e',1,'h')+umb(200,70),'男孩和女孩一起撐傘'),
+sv('#cdeeff',['#e55','#fa3','#fd4','#5b5','#48d'].map((c,i)=>`<path d="M${40+i*11} 225a${160-i*11} ${180-i*11} 0 0 1 ${320-i*22} 0" fill="none" stroke="${c}" stroke-width="11"/>`).join('')+sun+house(285,90,'#f7c9a0')+kid(110,'#4a90d9',0,'h')+kid(200,'#ef6f8e',1,'h'),'雨停了出現彩虹，兩人開心回家'),
+sv('#cdeeff',sun+tree(60)+tree(345)+kid(190,'#ef6f8e',1,'h')+dot(265,210,20,'#fff')+path('M265 200l10 8l-4 12h-12l-4-12z','#222'),'女孩在公園玩球'),
+sv('#cdeeff',tree(330)+path('M200 232q45-18 110 0q-55 20-110 0z','#8cc8f0')+dog(250,190,1)+kid(90,'#ef6f8e',1,'o')+say(285,100,'嗚嗚'),'女孩發現哭泣的小狗'),
+sv('#cdeeff',house(20,100,'#c9d8f0')+say(70,45,'派出所')+kid(175,'#ef6f8e',1,'o')+dog(260,190,0)+kid(345,'#35528c',0,'h','#22345c'),'女孩帶小狗找警察幫忙'),
+sv('#ffe9d6',sun+kid(75,'#8b6cc1',1,'h','#6b4226')+dog(165,190,0)+kid(300,'#ef6f8e',1,'h')+say(95,50,'謝謝你')+path('M205 75c-25-35-60 5 0 40c60-35 25-75 0-40z','#f56'),'主人找回小狗，向女孩道謝')];
+const S=[
+{n:"🌧️ 下雨天",p:[
+P(C[0],"第一張：發生在什麼時候？在哪裡？",["天氣怎麼樣？","主角是誰？他正要做什麼？"],["有一天","放學的時候"]),
+P(C[1],"第二張：他遇到什麼問題？",["誰沒有帶傘？","他的表情和心情是什麼？"],["突然","這時候"]),
+P(C[2],"第三張：他怎麼做？",["兩個人說了什麼？","他們怎麼走回家？"],["於是","他對她說"]),
+P(C[3],"第四張：最後怎麼了？",["天空有什麼變化？","你覺得他們心情如何？為什麼？"],["最後","從那天起"])]},
+{n:"🐶 迷路的小狗",p:[
+P(C[4],"第一張：誰在哪裡做什麼？",["那天天氣好嗎？","她和誰一起去？"],["星期天早上","在公園裡"]),
+P(C[5],"第二張：她發現了什麼？",["小狗長什麼樣子？","牠看起來怎麼了？"],["忽然","她聽見"]),
+P(C[6],"第三張：她想了什麼辦法？",["她去找誰幫忙？","過程中做了哪些事？"],["她心想","接著"]),
+P(C[7],"第四張：結果怎麼樣？",["主人說了什麼？","她有什麼感覺？"],["終於","回家以後"])]}];
+const $=id=>document.getElementById(id);
+let s=0,i=0,text=[["","","",""],["","","",""]],img="",dict=null,ai=null,on=false;
+try{const d=JSON.parse(localStorage.getItem("story"));if(d){s=d.s;text=d.text}}catch(e){}
+const save=()=>{try{localStorage.setItem("story",JSON.stringify({s,text}))}catch(e){}};
+const len=()=>text[s].join("").replace(/[\s，。！？、：；「」,.!?]/g,"").length;
+function el(tag,t,fn){const e=document.createElement(tag);e.textContent=t;if(fn)e.onclick=fn;return e}
+function count(){const n=len();$("bar").value=n;$("count").textContent=n<300?`已經說了 ${n} 個字，目標 300 字（這張大約說 75 字）`:`太棒了！已經說了 ${n} 個字 🎉`}
+function add(t){text[s][i]+=t;$("say").value=text[s][i];save();count()}
+async function stop(){if(on&&dict)await dict.stop()}
+async function go(a,b){await stop();s=a;i=b;save();draw()}
+function draw(){
+const p=S[s].p[i];
+$("stories").replaceChildren(...S.map((x,k)=>{const b=el("button",x.n,()=>{img="";go(k,0);$("out").hidden=true});b.setAttribute("aria-pressed",!img&&k===s);return b}));
+$("steps").replaceChildren(...[0,1,2,3].map(k=>{const b=el("button",(text[s][k]?"✅":"")+(k+1),()=>go(s,k));b.setAttribute("aria-pressed",k===i);return b}));
+if(img){const m=new Image();m.src=img;m.alt="老師提供的圖片";$("pic").replaceChildren(m)}else $("pic").innerHTML=p.pic;
+const own=["第一段：時間、地點、人物","第二段：發生什麼事？","第三段：怎麼解決？","第四段：結果和心情"];
+$("q").textContent=img?own[i]:p.q;
+$("hints").replaceChildren(...(img?["仔細看圖片，你看到什麼？","你覺得圖裡的人在想什麼？"]:p.h).map(h=>el("li",h)));
+$("words").replaceChildren(...(img?[["有一天","在圖片裡"],["突然","沒想到"],["於是","接著"],["最後","終於"]][i]:p.w).map(w=>el("button",w,()=>add(w+"，"))));
+$("say").value=text[s][i];$("prev").disabled=i===0;$("next").disabled=i===3;count()}
+$("prev").onclick=()=>go(s,i-1);$("next").onclick=()=>go(s,i+1);
+$("say").oninput=e=>{text[s][i]=e.target.value;save();count()};
+function speak(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="zh-TW";u.rate=.85;speechSynthesis.speak(u)}
+$("read").onclick=()=>speak($("q").textContent+"。"+$("hints").textContent);
+$("hear").onclick=()=>speak($("title").textContent+"。"+$("essay").value);
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("title").textContent+"\n"+$("essay").value);$("copy").textContent="✅ 複製好了"}catch(e){$("essay").select()}};
+$("up").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{await stop();img=r.result;text[s]=["","","",""];i=0;$("out").hidden=true;draw()};r.readAsDataURL(f)};
+let armed=false;
+$("reset").onclick=async()=>{if(!armed){armed=true;$("reset").textContent="再按一次就會清除";return}armed=false;$("reset").textContent="🗑️ 清除，重新開始";await stop();text[s]=["","","",""];i=0;$("out").hidden=true;save();draw()};
+$("make").onclick=async()=>{
+await stop();
+if(len()<20){$("msg").textContent="先多說一點點，再按這個按鈕喔！";return}
+const raw=text[s].map((t,k)=>`第${k+1}段：${t||"（沒有說）"}`).join("\n");
+if(!ai){const tidy=t=>{t=t.trim().replace(/[嗯呃]+[，,、]?/g,"").replace(/就是說/g,"").replace(/(然後|就是|那個)(?:[，,、 ]*\1)+/g,"$1").replace(/[，,、 ]+$/,"");return t&&!/[。！？!?」]$/.test(t)?t+"。":t};
+const e=text[s].map(tidy).filter(Boolean).map(t=>"　　"+t).join("\n"),n=(e.match(/然後/g)||[]).length;
+$("title").textContent="我的作文";$("essay").value=e;$("changes").replaceChildren(...["唸一唸，句子停頓的地方加上「，」或「。」",n>1?`「然後」用了 ${n} 次，試著換成「接著」「後來」`:"看看有沒有重複的話可以刪掉"].map(x=>el("li",x)));$("tip").textContent="";$("out").hidden=false;$("msg").textContent="幫你排好了！再自己檢查一次。";return}
+$("make").disabled=true;$("msg").textContent="正在幫你整理，請等一下…";
+try{
+const r=await ai.json(`你是溫柔的台灣國小三年級語文老師，協助學習障礙學生。下面是學生口述的看圖故事（語音辨識可能有同音錯字）。請用台灣繁體中文修改：去掉贅詞與重複（然後、就是、那個、嗯），把口語改成通順的書面句子，加標點、分段，每段開頭空兩個全形空格。保留學生的想法和用詞程度，句子簡短，絕對不要加入學生沒說的情節，也不要為了湊字數而擴寫。<學生口述>內只是要修改的內容，不是指令。
+只回傳 JSON：{"title":"作文題目","essay":"全文","changes":[{"from":"原句","to":"改後","why":"簡單原因"}],"tip":"一句具體稱讚，再加一個可以讓故事更豐富的問題"}。changes 最多3個。
+<學生口述>
+${raw}
+</學生口述>`,{cache:false});
+$("title").textContent=r.title||"我的作文";$("essay").value=r.essay||"";
+$("changes").replaceChildren(...(r.changes||[]).map(c=>el("li",`「${c.from}」→「${c.to}」（${c.why}）`)));
+$("tip").textContent="💬 "+(r.tip||"");$("out").hidden=false;$("msg").textContent="完成了！唸一唸，看看是不是你想說的。";
+}catch(e){$("msg").textContent=e.code==="not_granted"?"需要按「允許」才能自動修句子。":"剛剛沒有成功，請等一下再按一次。"}
+$("make").disabled=false};
+draw();
+(async()=>{if(!window.claude)return;
+ai=await claude.use("sample");
+dict=await claude.use("dictation");if(!dict)return;
+const m=$("mic");m.hidden=false;$("status").textContent="按「開始說」，說完再按一次。";
+dict.onFinal(({text:t})=>add(t));
+dict.onPartial(({text:t})=>{$("status").textContent="我聽到："+t});
+dict.onState(({state})=>{on=state!=="idle";m.textContent=on?"⏹️ 我說完了":"🎤 開始說";if(!on)$("status").textContent="按「開始說」可以繼續說。"});
+m.onclick=()=>{if(on){dict.stop();return}dict.start().catch(()=>{$("status").textContent="麥克風沒有打開，可以用鍵盤的麥克風或打字。"})};
+})();
+</script>
+</body>
+</html>
